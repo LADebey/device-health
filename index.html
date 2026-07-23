@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Santé du poste — PoC</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#eef1f5;
+  --card-bg:#ffffff;
+  --radius:18px;
+  --radius-sm:12px;
+  --shadow:0 1px 2px rgba(16,24,40,.05), 0 4px 14px rgba(16,24,40,.06);
+  --shadow-hover:0 2px 4px rgba(16,24,40,.06), 0 10px 24px rgba(16,24,40,.09);
+  --border:#eceef1;
+  --text-1:#12161c;
+  --text-2:#6a7280;
+  --text-3:#9aa1ab;
+
+  --green:#12805c;
+  --green-bg:#e6f7ef;
+  --green-line:#bfe8d4;
+
+  --orange:#b4590a;
+  --orange-bg:#fdf1e2;
+  --orange-line:#f3d9ae;
+
+  --red:#c22b3a;
+  --red-bg:#fce9eb;
+  --red-line:#f3c2c8;
+
+  --blue:#2452c7;
+  --blue-bg:#eaf0fe;
+  --blue-line:#c9d9fb;
+
+  --gray-btn:#f1f2f4;
+  --gray-btn-hover:#e4e6e9;
+  --gray-btn-text:#3a3f47;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  background:
+    radial-gradient(1100px 480px at 82% -10%, rgba(36,82,199,.06), transparent 60%),
+    var(--bg);
+  min-height:100vh;
+  font-family:'Inter',system-ui,-apple-system,sans-serif;
+  color:var(--text-1);
+  -webkit-font-smoothing:antialiased;
+  padding:28px 20px 80px;
+}
+.wrap{max-width:1180px;margin:0 auto;}
+
+/* ---------- demo controls ---------- */
+.demo-bar{
+  display:flex;align-items:center;justify-content:space-between;gap:16px;
+  flex-wrap:wrap;
+  margin-bottom:18px;
+  padding:10px 16px;
+  background:#12161c;
+  border-radius:14px;
+  color:#fff;
+}
+.demo-bar .demo-label{
+  font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;
+  color:#9aa3b0;
+  display:flex;align-items:center;gap:8px;
+}
+.demo-bar .dot{width:7px;height:7px;border-radius:50%;background:#4ade80;box-shadow:0 0 0 3px rgba(74,222,128,.25);}
+.scenario-btns{display:flex;gap:6px;}
+.scenario-btns button{
+  border:1px solid rgba(255,255,255,.12);
+  background:rgba(255,255,255,.05);
+  color:#d7dbe2;
+  padding:7px 13px;
+  border-radius:9px;
+  font-size:13px;
+  font-weight:600;
+  cursor:pointer;
+  transition:all .15s ease;
+  font-family:inherit;
+}
+.scenario-btns button:hover{background:rgba(255,255,255,.12);}
+.scenario-btns button.active{background:#fff;color:#12161c;border-color:#fff;}
+.scenario-btns button.active[data-scn="optimal"]{color:var(--green);}
+.scenario-btns button.active[data-scn="warning"]{color:var(--orange);}
+.scenario-btns button.active[data-scn="critical"]{color:var(--red);}
+.run-demo{
+  display:flex;align-items:center;gap:8px;
+  background:linear-gradient(135deg,#2452c7,#3a6bf0);
+  color:#fff;border:none;padding:8px 15px;border-radius:9px;
+  font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;
+  transition:transform .15s ease, box-shadow .15s ease;
+  box-shadow:0 4px 12px rgba(36,82,199,.35);
+}
+.run-demo:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(36,82,199,.45);}
+.run-demo:active{transform:translateY(0);}
+.run-demo svg{width:14px;height:14px;}
+
+/* ---------- top row : 3 composants distincts ---------- */
+.topbar-row{
+  display:flex;
+  align-items:flex-start;
+  gap:24px;
+  margin-bottom:16px;
+  flex-wrap:wrap;
+}
+.surface{
+  background:var(--card-bg);
+  border-radius:var(--radius);
+  box-shadow:var(--shadow);
+  transition:box-shadow .2s ease;
+}
+.banner-card{
+  flex:1 1 320px;
+  padding:14px 18px;
+  display:flex;
+  align-items:center;
+}
+.right-group{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  flex:0 0 auto;
+}
+.banner{
+  border-radius:12px;
+  padding:10px 14px;
+  transition:background-color .35s ease, border-color .35s ease;
+  border:1px solid transparent;
+  width:100%;
+}
+.banner-eyebrow{
+  font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;
+  display:flex;align-items:center;gap:6px;margin-bottom:4px;
+  transition:color .35s ease;
+}
+.banner-eyebrow svg{width:13px;height:13px;flex:none;}
+.banner-items{font-size:13.5px;font-weight:500;line-height:1.6;}
+.banner-items li{display:flex;align-items:center;gap:8px;list-style:none;}
+.banner-items li::before{content:"";width:5px;height:5px;border-radius:50%;background:currentColor;flex:none;}
+.banner-items{padding:0;margin:0;}
+.banner.success{background:var(--green-bg);border-color:var(--green-line);color:var(--green);}
+.banner.warning{background:var(--orange-bg);border-color:var(--orange-line);color:var(--orange);}
+.banner.critical{background:var(--red-bg);border-color:var(--red-line);color:var(--red);}
+
+.score-card{
+  padding:10px 14px;
+  display:flex;flex-direction:column;align-items:center;gap:2px;
+  flex:none;
+}
+.ring-holder{position:relative;width:52px;height:52px;}
+.ring-holder svg{transform:rotate(-90deg);}
+.ring-track{fill:none;stroke:#eef0f3;stroke-width:7;}
+.ring-fill{fill:none;stroke-width:7;stroke-linecap:round;transition:stroke .4s ease;}
+.ring-number{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:14.5px;
+  transition:color .4s ease;
+}
+.score-label{font-size:9.5px;color:var(--text-3);font-weight:600;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;}
+
+.user-card{
+  padding:10px 14px;
+  flex:none;
+}
+.user-block{display:flex;align-items:center;gap:12px;cursor:pointer;border-radius:12px;padding:4px 8px 4px 4px;transition:background .15s ease;}
+.user-block:hover{background:#f6f7f9;}
+.avatar{width:42px;height:42px;border-radius:50%;flex:none;background:linear-gradient(135deg,#e7d9ff,#c9b6ff);display:flex;align-items:center;justify-content:center;font-weight:700;color:#5b3aa6;font-size:14px;overflow:hidden;}
+.user-text{display:flex;flex-direction:column;gap:2px;min-width:0;}
+.user-hello{font-size:14px;font-weight:700;color:var(--text-1);white-space:nowrap;}
+.user-ref{font-size:11.5px;color:var(--text-3);font-family:'IBM Plex Mono',monospace;white-space:nowrap;}
+.user-chevron{color:var(--text-3);flex:none;transition:transform .2s ease;}
+.user-block.open .user-chevron{transform:rotate(180deg);}
+.user-detail{
+  max-height:0;overflow:hidden;
+  transition:max-height .3s ease, opacity .25s ease, margin .3s ease;
+  opacity:0;
+  border-top:1px solid var(--border);
+  margin-top:0;
+}
+.user-detail.open{max-height:140px;opacity:1;margin-top:12px;padding-top:12px;}
+.user-detail-grid{display:flex;flex-direction:column;gap:8px;}
+.user-detail-item .k{font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-3);font-weight:700;margin-bottom:2px;}
+.user-detail-item .v{font-size:13px;color:var(--text-1);font-weight:500;}
+
+@media (max-width:620px){
+  .topbar-row{flex-direction:column;}
+  .right-group{width:100%;justify-content:space-between;}
+}
+
+/* ---------- grid ---------- */
+.grid{
+  display:grid;
+  grid-template-columns:1fr 1fr 1.1fr;
+  grid-auto-rows:min-content;
+  align-items:start;
+  gap:16px;
+}
+.card{
+  background:var(--card-bg);
+  border-radius:var(--radius);
+  box-shadow:var(--shadow);
+  padding:16px 18px;
+  transition:box-shadow .2s ease, transform .2s ease;
+  display:flex;flex-direction:column;
+  align-self:start;
+}
+.card:hover{box-shadow:var(--shadow-hover);}
+
+/* placement des cellules de la grille */
+.gc-password{grid-column:1;grid-row:1;}
+.gc-reboot{grid-column:2;grid-row:1;}
+.gc-diskupdates{grid-column:1;grid-row:2 / span 2;display:flex;flex-direction:column;gap:16px;}
+.gc-onedrive{grid-column:2;grid-row:2;}
+.gc-apps{grid-column:3;grid-row:1 / span 3;}
+
+
+@media (max-width:900px){
+  .grid{grid-template-columns:1fr 1fr;}
+  .gc-password{grid-column:1;grid-row:1;}
+  .gc-reboot{grid-column:2;grid-row:1;}
+  .gc-diskupdates{grid-column:1;grid-row:2;}
+  .gc-onedrive{grid-column:2;grid-row:2;}
+  .gc-apps{grid-column:1 / span 2;grid-row:3;}
+}
+@media (max-width:620px){
+  .grid{grid-template-columns:1fr;}
+  .gc-password,.gc-reboot,.gc-diskupdates,.gc-onedrive,.gc-apps{grid-column:1;grid-row:auto;}
+}
+
+.card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;}
+.card-title-row{display:flex;align-items:center;gap:7px;min-width:0;}
+.card-title{font-size:14.5px;font-weight:700;line-height:1.35;transition:color .3s ease;}
+.card-title.green{color:var(--green);}
+.card-title.orange{color:var(--orange);}
+.card-title.red{color:var(--red);}
+.card-title.blue{color:var(--blue);}
+.card-title.neutral{color:var(--text-1);}
+
+.head-icons{display:flex;align-items:center;gap:2px;flex:none;}
+.icon-btn{
+  width:24px;height:24px;border-radius:7px;border:none;background:transparent;
+  display:flex;align-items:center;justify-content:center;color:var(--text-3);
+  cursor:pointer;transition:background .15s ease,color .15s ease;position:relative;
+}
+.icon-btn:hover{background:var(--gray-btn);color:var(--text-1);}
+.icon-btn svg{width:15px;height:15px;}
+.chevron-btn svg{transition:transform .25s ease;}
+.chevron-btn.open svg{transform:rotate(180deg);}
+
+.help-wrap{position:relative;display:flex;}
+.tooltip{
+  position:absolute;top:calc(100% + 8px);right:-6px;
+  width:220px;
+  background:#12161c;color:#eef0f3;
+  font-size:12px;line-height:1.5;font-weight:500;
+  padding:10px 12px;border-radius:10px;
+  opacity:0;visibility:hidden;transform:translateY(-4px);
+  transition:opacity .15s ease, transform .15s ease;
+  z-index:20;
+  pointer-events:none;
+  box-shadow:0 8px 20px rgba(0,0,0,.25);
+}
+.tooltip::before{content:"";position:absolute;top:-4px;right:12px;width:8px;height:8px;background:#12161c;transform:rotate(45deg);}
+.help-wrap:hover .tooltip{opacity:1;visibility:visible;transform:translateY(0);}
+
+.card-body{margin-top:10px;}
+.stat-row{display:flex;align-items:baseline;justify-content:space-between;font-size:13px;color:var(--text-2);margin-bottom:8px;font-weight:500;}
+.stat-row b{color:var(--text-1);font-weight:700;}
+.bar-track{height:7px;border-radius:99px;background:#eef0f3;overflow:hidden;margin-bottom:12px;}
+.bar-fill{height:100%;border-radius:99px;width:0%;transition:width 1s cubic-bezier(.22,.9,.3,1), background-color .35s ease;}
+.bar-fill.blue{background:linear-gradient(90deg,#2452c7,#4f7bf0);}
+.bar-fill.red{background:linear-gradient(90deg,#c22b3a,#e2495a);}
+
+.card-desc{font-size:12.5px;color:var(--text-2);line-height:1.55;margin-bottom:12px;}
+
+.action-row{display:flex;justify-content:flex-end;margin-top:auto;padding-top:2px;}
+.btn{
+  border:none;border-radius:9px;padding:8px 14px;font-size:12.5px;font-weight:700;
+  cursor:pointer;font-family:inherit;transition:transform .12s ease, background .15s ease, box-shadow .15s ease;
+  white-space:nowrap;
+}
+.btn:active{transform:translateY(1px);}
+.btn-gray{background:var(--gray-btn);color:var(--gray-btn-text);}
+.btn-gray:hover{background:var(--gray-btn-hover);}
+.btn-blue{background:#2452c7;color:#fff;box-shadow:0 3px 10px rgba(36,82,199,.3);}
+.btn-blue:hover{background:#1c40a3;}
+.btn-red{background:#c22b3a;color:#fff;box-shadow:0 3px 10px rgba(194,43,58,.3);}
+.btn-red:hover{background:#a32130;}
+
+.expand-panel{
+  max-height:0;overflow:hidden;opacity:0;
+  transition:max-height .3s ease, opacity .25s ease, margin .3s ease;
+}
+.expand-panel.open{max-height:200px;opacity:1;margin-top:8px;}
+.expand-inner{
+  border-top:1px solid var(--border);
+  padding-top:10px;
+  font-size:12.5px;color:var(--text-2);line-height:1.6;
+}
+.expand-inner .label{font-weight:700;color:var(--text-1);}
+
+.icon-tile{
+  width:34px;height:34px;border-radius:9px;flex:none;
+  display:flex;align-items:center;justify-content:center;
+  transition:background-color .3s ease, color .3s ease;
+}
+.icon-tile svg{width:18px;height:18px;}
+.icon-tile.green{background:var(--green-bg);color:var(--green);}
+.icon-tile.orange{background:var(--orange-bg);color:var(--orange);}
+.icon-tile.red{background:var(--red-bg);color:var(--red);}
+.icon-tile.blue{background:var(--blue-bg);color:var(--blue);}
+.spin{animation:spin 1.1s linear infinite;transform-origin:center;}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+/* apps card */
+.app-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border);transition:background .15s ease;border-radius:8px;}
+.app-row:last-child{border-bottom:none;}
+.app-row:hover{background:#fafafb;}
+.app-icon{width:30px;height:30px;border-radius:8px;background:#f1f2f4;flex:none;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--text-2);overflow:hidden;}
+.app-icon.has-logo{background:transparent;}
+.app-icon svg{width:100%;height:100%;display:block;}
+.app-name{font-size:13px;font-weight:600;color:var(--text-1);flex:1;}
+.pill{font-size:11px;font-weight:700;padding:4px 10px;border-radius:99px;white-space:nowrap;transition:all .3s ease;}
+.pill.green{background:var(--green-bg);color:var(--green);}
+.pill.orange{background:var(--orange-bg);color:var(--orange);}
+.pill.red{background:var(--red-bg);color:var(--red);}
+
+/* modal */
+.modal-overlay{
+  position:fixed;inset:0;background:rgba(15,18,24,.5);backdrop-filter:blur(2px);
+  display:flex;align-items:center;justify-content:center;z-index:100;
+  opacity:0;pointer-events:none;transition:opacity .2s ease;
+}
+.modal-overlay.open{opacity:1;pointer-events:auto;}
+.modal{
+  background:#fff;border-radius:18px;padding:26px 26px 20px;width:380px;max-width:90vw;
+  box-shadow:0 20px 60px rgba(0,0,0,.3);
+  transform:translateY(12px) scale(.97);opacity:0;
+  transition:transform .25s cubic-bezier(.2,.8,.3,1.1), opacity .2s ease;
+}
+.modal-overlay.open .modal{transform:translateY(0) scale(1);opacity:1;}
+.modal-icon{width:44px;height:44px;border-radius:12px;background:var(--blue-bg);color:var(--blue);display:flex;align-items:center;justify-content:center;margin-bottom:14px;}
+.modal-icon svg{width:22px;height:22px;}
+.modal h3{margin:0 0 8px;font-size:16px;font-weight:700;}
+.modal p{margin:0 0 20px;font-size:13.5px;color:var(--text-2);line-height:1.55;}
+.modal p b{color:var(--text-1);}
+.modal-actions{display:flex;justify-content:flex-end;gap:8px;}
+
+/* toast */
+.toast{
+  position:fixed;bottom:26px;left:50%;transform:translateX(-50%) translateY(20px);
+  background:#12161c;color:#fff;padding:12px 18px;border-radius:12px;font-size:13px;font-weight:600;
+  display:flex;align-items:center;gap:10px;box-shadow:0 10px 30px rgba(0,0,0,.3);
+  opacity:0;pointer-events:none;transition:opacity .25s ease, transform .25s ease;z-index:200;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+.toast svg{width:16px;height:16px;color:#4ade80;flex:none;}
+
+.page-title{color:var(--text-2);font-size:12.5px;font-weight:600;margin:0 0 4px 2px;letter-spacing:.02em;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="demo-bar">
+    <div class="demo-label"><span class="dot"></span> PoC soutenance — bascule les scénarios pour la démo</div>
+    <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+      <div class="scenario-btns">
+        <button data-scn="optimal">Optimal</button>
+        <button data-scn="warning">Avertissement</button>
+        <button data-scn="critical">Critique</button>
+      </div>
+      <button class="run-demo" id="runDemoBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+        Lancer le parcours de résolution
+      </button>
+    </div>
+  </div>
+
+  <div class="topbar-row">
+    <div class="banner-card surface">
+      <div class="banner" id="banner">
+        <div class="banner-eyebrow" id="bannerEyebrow"></div>
+        <ul class="banner-items" id="bannerItems"></ul>
+      </div>
+    </div>
+
+    <div class="right-group">
+      <div class="score-card surface">
+        <div class="ring-holder">
+          <svg width="52" height="52" viewBox="0 0 52 52">
+            <circle class="ring-track" cx="26" cy="26" r="21.5"></circle>
+            <circle class="ring-fill" id="ringFill" cx="26" cy="26" r="21.5"></circle>
+          </svg>
+          <div class="ring-number" id="ringNumber">0</div>
+        </div>
+        <div class="score-label">Score santé</div>
+      </div>
+
+      <div class="user-card surface">
+        <div class="user-block" id="userBlock">
+          <div class="avatar" id="avatar">LG</div>
+          <div class="user-text">
+            <div class="user-hello" id="userHello">Bonjour Lea Grivel</div>
+            <div class="user-ref" id="userRef">XXXXXX (Latitude 5330)</div>
+          </div>
+          <svg class="user-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+        </div>
+
+        <div class="user-detail" id="userDetail">
+          <div class="user-detail-grid">
+            <div class="user-detail-item"><div class="k">Adresse e-mail</div><div class="v" id="detailEmail">email@kpmg.fr</div></div>
+            <div class="user-detail-item"><div class="k">Appareils affectés</div><div class="v" id="detailDevices">1</div></div>
+            <div class="user-detail-item"><div class="k">Référence matériel</div><div class="v" id="detailRef">XXXXXX (Latitude 5330)</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid" id="grid">
+    <!-- cards injected by JS -->
+  </div>
+
+</div>
+
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <div class="modal-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+    </div>
+    <h3>Libérer de l'espace disque</h3>
+    <p>Voulez-vous vider la corbeille et supprimer les fichiers temporaires ? Gain estimé : <b>80 Go</b>.</p>
+    <div class="modal-actions">
+      <button class="btn btn-gray" id="modalCancel">Annuler</button>
+      <button class="btn btn-blue" id="modalConfirm">Confirmer</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+  <span id="toastText">Action effectuée</span>
+</div>
+
+<script>
+/* =========================================================================
+   ICONES (SVG inline, style trait fin cohérent)
+   ========================================================================= */
+const ICONS = {
+  help: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M9.5 9a2.5 2.5 0 0 1 4.8 1c0 1.5-2.3 1.8-2.3 3.5"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>`,
+  chevron: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>`,
+  lock: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="9" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>`,
+  disk: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="8" ry="3"></ellipse><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5"></path><path d="M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"></path></svg>`,
+  power: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v8"></path><path d="M18.4 6.6a9 9 0 1 1-12.8 0"></path></svg>`,
+  cloud: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H8a5 5 0 1 1 1-9.9A6 6 0 0 1 20 12.5a3.5 3.5 0 0 1-2.5 6.5z"></path></svg>`,
+  cloudOff: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a5 5 0 0 1-1.7-9.7"></path><path d="M13.6 8.1A6 6 0 0 1 20 12.5a3.5 3.5 0 0 1-1.2 6.4"></path><line x1="3" y1="3" x2="21" y2="21"></line></svg>`,
+  sync: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 1-15.3 6.4L3 16"></path><path d="M3 12a9 9 0 0 1 15.3-6.4L21 8"></path><path d="M3 21v-5h5"></path><path d="M21 3v5h-5"></path></svg>`,
+  shield: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"></path><path d="M9 12l2 2 4-4"></path></svg>`,
+  shieldAlert: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"></path><line x1="12" y1="8" x2="12" y2="13"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>`,
+  calendar: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"></rect><line x1="16" y1="3" x2="16" y2="7"></line><line x1="8" y1="3" x2="8" y2="7"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>`,
+  grid: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect></svg>`,
+  check: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>`,
+  alert: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>`,
+  folder: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>`,
+};
+
+/* =========================================================================
+   TEXTES "?" — a quoi sert chaque carte (contenu du tooltip)
+   ========================================================================= */
+const HELP_TEXT = {
+  user:     "Identifie l'utilisateur connecté et le poste surveillé. Dépliez pour voir l'e-mail, le nombre d'appareils et la référence du matériel.",
+  password: "Suit la validité de votre mot de passe Windows. Un renouvellement à temps évite tout blocage d'accès à vos applications.",
+  disk:     "Mesure l'espace disque disponible sur votre poste. Un disque saturé ralentit l'ordinateur et peut bloquer les mises à jour.",
+  reboot:   "Indique depuis combien de temps le poste n'a pas redémarré. Un redémarrage régulier applique les correctifs et stabilise le système.",
+  onedrive: "Vérifie que vos documents sont bien synchronisés et sauvegardés dans le Cloud, à l'abri d'une panne locale.",
+  updates:  "Vérifie que Windows dispose des derniers correctifs de sécurité disponibles.",
+  apps:     "Donne l'état de fonctionnement en temps réel de vos applications professionnelles principales.",
+};
+
+/* =========================================================================
+   VARIANTES DE CARTES — contenu détaillé (déplié) par niveau
+   ========================================================================= */
+const VARIANTS = {
+  password: {
+    valide:     { color:'green',  icon:'lock', detail:(d)=>`Aucune action requise. Il vous reste <span class="label">${d.daysLeft||'plusieurs'} jours</span> avant le prochain renouvellement.` , button:null },
+    expiration: { color:'orange', icon:'lock', detail:(d)=>`Anticipez le renouvellement pour éviter tout blocage d'accès à vos applications professionnelles.`, button:{label:'Renouveler', cls:'btn-gray', action:'password:renew'} },
+    expire:     { color:'red',    icon:'lock', detail:(d)=>`Votre accès à certaines applications est bloqué tant que le mot de passe n'est pas renouvelé.`, button:{label:'Renouveler obligatoirement', cls:'btn-red', action:'password:renew'} },
+  },
+  disk: {
+    bon:      { color:'green',  detail:`Votre disque dispose de suffisamment d'espace libre. Aucune action nécessaire pour le moment.`, button:null },
+    moyen:    { color:'orange', detail:`Pensez à libérer de l'espace prochainement pour éviter les ralentissements et permettre les prochaines mises à jour.`, button:{label:'Gérer le stockage', cls:'btn-gray', action:'disk:manage'} },
+    critique: { color:'red',    detail:`L'espace disque est saturé. Certaines applications et mises à jour peuvent ne plus fonctionner correctement.`, button:{label:'Libérer de l\'espace urgemment', cls:'btn-red', action:'disk:free'} },
+  },
+  reboot: {
+    recent: { color:'green',  detail:`Votre système est stable. Les derniers correctifs de sécurité ont bien été appliqués.`, button:null },
+    ancien: { color:'orange', detail:`Un redémarrage est recommandé pour appliquer les correctifs en attente et retrouver de meilleures performances.`, button:{label:'Redémarrer', cls:'btn-gray', action:'reboot:now'} },
+    urgent: { color:'red',    detail:`Votre poste a besoin d'un redémarrage pour finaliser l'installation de correctifs de sécurité critiques.`, button:{label:'Redémarrer maintenant', cls:'btn-red', action:'reboot:now'} },
+  },
+  onedrive: {
+    synced:  { color:'green', icon:'cloud',    detail:`Tous vos fichiers sont sauvegardés et accessibles depuis n'importe quel appareil.`, button:{label:'Ouvrir le dossier', cls:'btn-gray', action:'onedrive:open'} },
+    syncing: { color:'blue',  icon:'sync',     spin:true, detail:`Synchronisation de vos derniers fichiers en cours, merci de patienter quelques instants.`, button:null },
+    error:   { color:'red',   icon:'cloudOff', detail:`Vos documents les plus récents ne sont pas sauvegardés. Reconnectez OneDrive pour sécuriser vos données.`, button:{label:'Reconnecter', cls:'btn-red', action:'onedrive:reconnect'} },
+  },
+  updates: {
+    uptodate: { color:'green',  icon:'shield',      detail:`Votre PC dispose des dernières protections de sécurité. Aucune action requise.`, button:null },
+    planned:  { color:'blue',   icon:'calendar',    detail:`Une mise à jour est planifiée cette nuit à 20h. Merci de laisser votre poste allumé.`, button:{label:'Modifier l\'horaire', cls:'btn-gray', action:'updates:reschedule'} },
+    urgent:   { color:'red',    icon:'shieldAlert', detail:`Une mise à jour de sécurité critique doit être installée dès que possible.`, button:{label:'Redémarrer maintenant', cls:'btn-red', action:'reboot:now'} },
+  },
+};
+
+/* =========================================================================
+   SCENARIOS
+   ========================================================================= */
+const USER = { name:'Lea Grivel', email:'email@kpmg.fr', model:'Latitude 5330', refMasked:'XXXXXX', devices:1, initials:'LG' };
+USER.ref = `${USER.refMasked} (${USER.model})`;
+
+function fmtFR(d){ return String(d.getDate()).padStart(2,'0') + '/' + String(d.getMonth()+1).padStart(2,'0'); }
+function addDays(base, days){ const d = new Date(base); d.setDate(d.getDate()+days); return d; }
+const TODAY = new Date();
+const DATE_OPTIMAL = TODAY; // aujourd'hui
+const DATE_WARNING = addDays(TODAY, 18);
+const DATE_CRITICAL = (()=>{ const d = new Date(TODAY); d.setMonth(d.getMonth()-3); d.setDate(d.getDate()+14); return d; })(); // 3 mois moins 14 jours
+
+const SCENARIOS = {
+  optimal: {
+    score:100,
+    banner:{type:'success', eyebrow:'Tout est sous contrôle', items:['Votre poste est sécurisé et optimisé']},
+    password:{variant:'valide', title:`Mot de passe valide jusqu'au ${fmtFR(DATE_OPTIMAL)}`, daysLeft:0},
+    disk:{variant:'bon', title:'Espace disque : Bon', free:'165,9 Go', percent:70},
+    reboot:{variant:'recent', title:"Dernier redémarrage : aujourd'hui"},
+    onedrive:{variant:'synced', title:'OneDrive : Synchronisé'},
+    updates:{variant:'uptodate', title:'Mises à jour : Windows est à jour'},
+    apps:[
+      {name:'Teams', status:'Stable', level:'green'},
+      {name:'Outlook', status:'Stable', level:'green'},
+      {name:'Suite Office', status:'Stable', level:'green'},
+      {name:'App métier', status:'Stable', level:'green'},
+    ]
+  },
+  warning: {
+    score:87,
+    banner:{type:'warning', eyebrow:'À surveiller', items:['Espace disque']},
+    password:{variant:'valide', title:`Mot de passe valide jusqu'au ${fmtFR(DATE_WARNING)}`, daysLeft:18},
+    disk:{variant:'moyen', title:'Espace disque : Moyen', free:'79,6 Go', percent:34},
+    reboot:{variant:'recent', title:"Dernier redémarrage : aujourd'hui"},
+    onedrive:{variant:'synced', title:'OneDrive : Synchronisé'},
+    updates:{variant:'uptodate', title:'Mises à jour : Windows est à jour'},
+    apps:[
+      {name:'Teams', status:'Stable', level:'green'},
+      {name:'Outlook', status:'Hors connexion', level:'orange'},
+      {name:'Suite Office', status:'Stable', level:'green'},
+      {name:'App métier', status:'Stable', level:'green'},
+    ]
+  },
+  critical: {
+    score:42,
+    banner:{type:'critical', eyebrow:'Action requise', items:['Mot de passe expiré', 'Synchronisation interrompue', 'Espace disque saturé']},
+    password:{variant:'expire', title:`Mot de passe expiré depuis le ${fmtFR(DATE_CRITICAL)}`, daysLeft:0},
+    disk:{variant:'critique', title:'Espace disque : Critique', free:'5 Go', percent:2},
+    reboot:{variant:'ancien', title:'Dernier redémarrage : il y a 15 jours'},
+    onedrive:{variant:'error', title:'OneDrive : Désynchronisé'},
+    updates:{variant:'uptodate', title:'Mises à jour : Windows est à jour'},
+    apps:[
+      {name:'Teams', status:'Stable', level:'green'},
+      {name:'Outlook', status:'Moyen', level:'orange'},
+      {name:'Suite Office', status:'Instable', level:'orange'},
+      {name:'App métier', status:'Critique', level:'red'},
+    ]
+  }
+};
+
+const BANNER_META = {
+  success:  { icon:ICONS.check, label:'Tout va bien' },
+  warning:  { icon:ICONS.alert, label:'À surveiller' },
+  critical: { icon:ICONS.alert, label:'Action requise' },
+};
+const RING_COLOR = { success:'#12805c', warning:'#b4590a', critical:'#c22b3a' };
+function bannerTypeFromScore(score){ return score>=95?'success':score>=70?'warning':'critical'; }
+
+/* =========================================================================
+   ETAT
+   ========================================================================= */
+let current = JSON.parse(JSON.stringify(SCENARIOS.warning));
+let activeScenarioKey = 'warning';
+let expanded = { user:false, password:false, disk:false, reboot:false, onedrive:false, updates:false };
+let ringCircumference = 2 * Math.PI * 21.5;
+let currentRingScore = 0;
+let journeyRunning = false;
+
+/* =========================================================================
+   HELPERS
+   ========================================================================= */
+function el(id){ return document.getElementById(id); }
+function iconTile(name, color, spin){
+  return `<div class="icon-tile ${color}">${(spin? `<span class="spin" style="display:flex">${ICONS[name]}</span>` : ICONS[name])}</div>`;
+}
+
+function animateNumber(elm, from, to, duration, fmt){
+  const start = performance.now();
+  fmt = fmt || (v=>Math.round(v));
+  function tick(t){
+    const p = Math.min(1, (t-start)/duration);
+    const eased = 1 - Math.pow(1-p, 3);
+    elm.textContent = fmt(from + (to-from)*eased);
+    if(p<1) requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+}
+
+function setRing(score, colorType){
+  const target = ringCircumference * (1 - score/100);
+  const ringFill = el('ringFill');
+  ringFill.style.strokeDasharray = ringCircumference;
+  ringFill.style.transition = 'stroke-dashoffset 1s cubic-bezier(.22,.9,.3,1), stroke .4s ease';
+  ringFill.style.strokeDashoffset = target;
+  ringFill.style.stroke = RING_COLOR[colorType];
+  const ringNumber = el('ringNumber');
+  ringNumber.style.color = RING_COLOR[colorType];
+  animateNumber(ringNumber, currentRingScore, score, 1000);
+  currentRingScore = score;
+}
+
+function setBanner(banner){
+  const b = el('banner');
+  const eyebrow = el('bannerEyebrow');
+  const items = el('bannerItems');
+  b.className = 'banner ' + banner.type;
+  const meta = BANNER_META[banner.type];
+  eyebrow.innerHTML = meta.icon + `<span>${banner.eyebrow}</span>`;
+  items.innerHTML = banner.items.map(t=>`<li>${t}</li>`).join('');
+}
+
+function toast(msg){
+  const t = el('toast');
+  el('toastText').textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toast._tm);
+  toast._tm = setTimeout(()=>t.classList.remove('show'), 2600);
+}
+
+/* =========================================================================
+   RENDU DES CARTES
+   ========================================================================= */
+function cardShell({id, title, titleColor, help, tallHead, headIcon, extraHeadBtn, bodyHtml, expandHtml}){
+  return `
+  <div class="card ${id==='apps'?'tall':''}" data-card="${id}">
+    <div class="card-head">
+      <div class="card-title-row">
+        ${headIcon || ''}
+        <div class="card-title ${titleColor}">${title}</div>
+      </div>
+      <div class="head-icons">
+        ${expandHtml!==null ? `<button class="icon-btn chevron-btn ${expanded[id]?'open':''}" data-action="toggle:${id}" aria-label="Déplier">${ICONS.chevron}</button>` : ''}
+        <div class="help-wrap">
+          <button class="icon-btn" aria-label="Aide">${ICONS.help}</button>
+          <div class="tooltip">${help}</div>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">${bodyHtml}</div>
+    ${expandHtml!==null ? `<div class="expand-panel ${expanded[id]?'open':''}" data-expand="${id}"><div class="expand-inner">${expandHtml}</div></div>` : ''}
+  </div>`;
+}
+
+function renderPassword(d){
+  const v = VARIANTS.password[d.variant];
+  const body = `${v.button ? `<div class="action-row">${btnHtml(v.button)}</div>` : `<div style="height:2px"></div>`}`;
+  const expand = `Statut détaillé du mot de passe. ${v.detail(d)}`;
+  return cardShell({id:'password', title:d.title, titleColor:v.color, help:HELP_TEXT.password, bodyHtml:body, expandHtml:expand});
+}
+
+function renderDisk(d){
+  const v = VARIANTS.disk[d.variant];
+  const barCls = v.color==='red' ? 'red' : 'blue';
+  const body = `
+    <div class="stat-row"><span><b>${d.free}</b> restants</span><span>${d.percent}% restant</span></div>
+    <div class="bar-track"><div class="bar-fill ${barCls}" id="diskBar" style="width:0%"></div></div>
+    <div class="action-row">${v.button ? btnHtml(v.button) : ''}</div>`;
+  const expand = v.detail;
+  return cardShell({id:'disk', title:d.title, titleColor:v.color, help:HELP_TEXT.disk, bodyHtml:body, expandHtml:expand});
+}
+
+function renderReboot(d){
+  const v = VARIANTS.reboot[d.variant];
+  const body = `${v.button ? `<div class="action-row">${btnHtml(v.button)}</div>` : `<div style="height:2px"></div>`}`;
+  return cardShell({id:'reboot', title:d.title, titleColor:v.color, help:HELP_TEXT.reboot, bodyHtml:body, expandHtml:v.detail});
+}
+
+function renderOneDrive(d){
+  const v = VARIANTS.onedrive[d.variant];
+  const body = `
+    <div class="card-desc">${v.detail}</div>
+    <div class="action-row">${v.button ? btnHtml(v.button) : ''}</div>`;
+  const head = iconTile(v.icon, v.color, v.spin);
+  return cardShell({id:'onedrive', title:d.title, titleColor:v.color, help:HELP_TEXT.onedrive, headIcon:head, bodyHtml:body, expandHtml:null});
+}
+
+function renderUpdates(d){
+  const v = VARIANTS.updates[d.variant];
+  const body = `${v.button ? `<div class="action-row">${btnHtml(v.button)}</div>` : `<div style="height:2px"></div>`}`;
+  const head = iconTile(v.icon, v.color, false);
+  return cardShell({id:'updates', title:d.title, titleColor:v.color, help:HELP_TEXT.updates, headIcon:head, bodyHtml:body, expandHtml:v.detail});
+}
+
+const APP_LOGOS = {
+  'Teams': `<svg viewBox="0 0 24 24"><rect width="24" height="24" rx="6" fill="#5059C9"/><path fill="#fff" d="M14.8 8.4c1 0 1.9-.8 1.9-1.9S15.9 4.6 14.8 4.6c-1 0-1.9.8-1.9 1.9s.8 1.9 1.9 1.9Zm-4.6.4c1.2 0 2.2-1 2.2-2.2S11.4 4.4 10.2 4.4 8 5.4 8 6.6s1 2.2 2.2 2.2Zm7.9 1.2h-3.3c-.3 0-.6.2-.7.5-.2.6-.5 1.2-1 1.6.9.7 1.5 1.8 1.5 3v2.6c0 .3.2.6.5.7.9.3 1.9-.1 2.3-1 .1-.2.2-.4.2-.7v-3.4c1-.2 1.7-1.1 1.7-2.1 0-.7-.5-1.2-1.2-1.2Zm-8-.4H5.6c-.5 0-.9.4-.9.9v3.2c0 2.3 1.6 4.3 3.9 4.7v.1c0 .4.3.7.7.7h1.8c.4 0 .7-.3.7-.7v-5.4c0-1.9-1.5-3.5-3.5-3.5Z"/></svg>`,
+  'Outlook': `<svg viewBox="0 0 24 24"><rect width="24" height="24" rx="6" fill="#0A2767"/><path fill="#0364B8" d="M13 4.2 21 8v9l-8 3.8Z"/><path fill="#28A8EA" d="M13 4.2 3 6.6v10.8l10 2.4Z"/><path fill="#fff" d="M7.9 9.9c-1.7 0-3 1.4-3 3.4s1.3 3.4 3 3.4 3-1.4 3-3.4-1.3-3.4-3-3.4Zm0 5.4c-.9 0-1.5-.9-1.5-2s.6-2 1.5-2 1.5.9 1.5 2-.6 2-1.5 2Z"/></svg>`,
+  'Suite Office': `<svg viewBox="0 0 24 24"><rect width="24" height="24" rx="6" fill="#fff" stroke="#eceef1"/><rect x="3.5" y="3.5" width="7.7" height="7.7" rx="1.6" fill="#EE6C37"/><rect x="12.8" y="3.5" width="7.7" height="7.7" rx="1.6" fill="#5DBB63"/><rect x="3.5" y="12.8" width="7.7" height="7.7" rx="1.6" fill="#1D9BD7"/><rect x="12.8" y="12.8" width="7.7" height="7.7" rx="1.6" fill="#FBBC04"/></svg>`,
+};
+
+function renderApps(list){
+  const rows = list.map(a=>{
+    const logo = APP_LOGOS[a.name];
+    const iconHtml = logo
+      ? `<div class="app-icon has-logo">${logo}</div>`
+      : `<div class="app-icon">${a.name.slice(0,2).toUpperCase()}</div>`;
+    return `
+    <div class="app-row">
+      ${iconHtml}
+      <div class="app-name">${a.name}</div>
+      <div class="pill ${a.level}">${a.status}</div>
+    </div>`;
+  }).join('');
+  const body = `<div>${rows}</div>`;
+  return cardShell({id:'apps', title:'État des applications', titleColor:'neutral', help:HELP_TEXT.apps, bodyHtml:body, expandHtml:null});
+}
+
+function btnHtml(b){
+  return `<button class="btn ${b.cls}" data-action="${b.action}">${b.label}</button>`;
+}
+
+/* =========================================================================
+   RENDU GLOBAL
+   ========================================================================= */
+function render(state, opts){
+  opts = opts || {};
+  setBanner(state.banner);
+  setRing(state.score, state.banner.type);
+
+  el('userHello').textContent = `Bonjour ${USER.name}`;
+  el('userRef').textContent = USER.ref;
+  el('detailEmail').textContent = USER.email;
+  el('detailDevices').textContent = USER.devices;
+  el('detailRef').textContent = USER.ref;
+  const initials = USER.name.split(' ').map(w=>w[0]).join('').toUpperCase();
+  el('avatar').textContent = initials;
+
+  const grid = el('grid');
+  grid.innerHTML = `
+    <div class="gc-password">${renderPassword(state.password)}</div>
+    <div class="gc-reboot">${renderReboot(state.reboot)}</div>
+    <div class="gc-diskupdates">${renderDisk(state.disk)}${renderUpdates(state.updates)}</div>
+    <div class="gc-onedrive">${renderOneDrive(state.onedrive)}</div>
+    <div class="gc-apps">${renderApps(state.apps)}</div>
+  `;
+
+  // animate disk bar width (double rAF so the transition plays from 0)
+  const bar = el('diskBar');
+  if(bar){
+    requestAnimationFrame(()=>{
+      requestAnimationFrame(()=>{ bar.style.width = state.disk.percent + '%'; });
+    });
+  }
+}
+
+/* =========================================================================
+   ACTIONS UTILISATEUR
+   ========================================================================= */
+function toggleExpand(id){
+  expanded[id] = !expanded[id];
+  const panel = document.querySelector(`[data-expand="${id}"]`);
+  const btn = document.querySelector(`[data-action="toggle:${id}"]`);
+  if(panel){ panel.classList.toggle('open', expanded[id]); }
+  if(btn){ btn.classList.toggle('open', expanded[id]); }
+}
+
+function toggleUserDetail(){
+  expanded.user = !expanded.user;
+  el('userDetail').classList.toggle('open', expanded.user);
+  el('userBlock').classList.toggle('open', expanded.user);
+}
+
+function setScenario(key){
+  if(journeyRunning) return;
+  activeScenarioKey = key;
+  current = JSON.parse(JSON.stringify(SCENARIOS[key]));
+  expanded = { user:expanded.user, password:false, disk:false, reboot:false, onedrive:false, updates:false };
+  render(current);
+  document.querySelectorAll('.scenario-btns button').forEach(b=>{
+    b.classList.toggle('active', b.dataset.scn===key);
+  });
+}
+
+function openModal(){ el('modalOverlay').classList.add('open'); }
+function closeModal(){ el('modalOverlay').classList.remove('open'); }
+
+function handleAction(action){
+  switch(action){
+    case 'disk:free':
+      openModal();
+      break;
+    case 'disk:manage':
+      toast('Ouverture du gestionnaire de stockage…');
+      break;
+    case 'onedrive:open':
+      toast('Ouverture du dossier OneDrive…');
+      break;
+    case 'onedrive:reconnect':
+      toast('Reconnexion à OneDrive…');
+      break;
+    case 'password:renew':
+      toast('Redirection vers le renouvellement du mot de passe…');
+      break;
+    case 'reboot:now':
+      toast('Redémarrage programmé…');
+      break;
+    case 'updates:reschedule':
+      toast('Choisissez un nouvel horaire de mise à jour.');
+      break;
+  }
+}
+
+/* =========================================================================
+   PARCOURS GUIDE (journey) — reproduit le scenario de la soutenance
+   ========================================================================= */
+function runJourney(){
+  if(journeyRunning) return;
+  journeyRunning = true;
+  document.querySelectorAll('.scenario-btns button').forEach(b=>b.disabled=true);
+  el('runDemoBtn').disabled = true;
+  el('runDemoBtn').style.opacity = '.6';
+  setScenario('critical');
+
+  toast('Poste en état critique — cliquez sur "Libérer de l\'espace urgemment"');
+
+  // le clic utilisateur sur le bouton disque ouvrira le modal (géré par handleAction)
+  // on écoute juste la confirmation du modal une fois pour dérouler la suite
+  const onConfirm = ()=>{
+    el('modalConfirm').removeEventListener('click', onConfirm);
+    closeModal();
+    journeyStepIntermediate();
+  };
+  el('modalConfirm').addEventListener('click', onConfirm);
+}
+
+function journeyStepIntermediate(){
+  toast('Nettoyage en cours…');
+  // état intermédiaire : score remonte, disque redevient moyen, onedrive se resynchronise
+  current.score = 87;
+  current.disk = { variant:'moyen', free:'79,6 Go', percent:34, title:'Espace disque : Moyen' };
+  current.onedrive = { variant:'syncing', title:'OneDrive : Synchronisation…' };
+  current.banner = { type:'warning', eyebrow:'À surveiller', items:['Synchronisation en cours'] };
+  render(current);
+
+  setTimeout(journeyStepFinal, 3200);
+}
+
+function journeyStepFinal(){
+  current.score = 95;
+  current.onedrive = { variant:'synced', title:'OneDrive : Synchronisé' };
+  current.banner = { type:'success', eyebrow:'Presque optimal', items:['Espace disque à surveiller encore quelques jours'] };
+  render(current);
+  toast('Poste assaini — score remonté à 95');
+
+  journeyRunning = false;
+  document.querySelectorAll('.scenario-btns button').forEach(b=>b.disabled=false);
+  el('runDemoBtn').disabled = false;
+  el('runDemoBtn').style.opacity = '1';
+}
+
+/* =========================================================================
+   EVENEMENTS (delegation)
+   ========================================================================= */
+document.addEventListener('click', (e)=>{
+  const toggleBtn = e.target.closest('[data-action^="toggle:"]');
+  if(toggleBtn){ toggleExpand(toggleBtn.dataset.action.split(':')[1]); return; }
+
+  const actionBtn = e.target.closest('[data-action]');
+  if(actionBtn){ handleAction(actionBtn.dataset.action); return; }
+
+  if(e.target.closest('#userBlock')){ toggleUserDetail(); return; }
+
+  if(e.target === el('modalOverlay')){ closeModal(); return; }
+});
+
+el('modalCancel').addEventListener('click', ()=>{ closeModal(); });
+
+document.querySelectorAll('.scenario-btns button').forEach(b=>{
+  b.addEventListener('click', ()=> setScenario(b.dataset.scn));
+});
+
+el('runDemoBtn').addEventListener('click', runJourney);
+
+/* =========================================================================
+   INIT
+   ========================================================================= */
+setScenario('warning');
+
+</script>
+</body>
+</html>
